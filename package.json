@@ -1,0 +1,27 @@
+{
+  "name": "trendradar",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.5.0",
+  "scripts": {
+    "dev": "NEXT_TEST_WASM_DIR=node_modules/.pnpm/@next+swc-wasm-nodejs@16.2.6/node_modules/@next/swc-wasm-nodejs next dev --webpack",
+    "build": "NEXT_TEST_WASM_DIR=node_modules/.pnpm/@next+swc-wasm-nodejs@16.2.6/node_modules/@next/swc-wasm-nodejs next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit --project tsconfig.typecheck.json"
+  },
+  "dependencies": {
+    "next": "16.2.6",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@next/swc-wasm-nodejs": "16.2.6",
+    "@types/node": "22.15.29",
+    "@types/react": "19.1.6",
+    "@types/react-dom": "19.1.5",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.4",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3"
+  }
+}
