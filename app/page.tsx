@@ -18,7 +18,7 @@ export default function HomePage() {
               Spot internet trends before they explode
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-white/68">
-              TrendRadar tracks live Reddit discussions and demo social signals, then turns them into clear creator opportunities.
+              TrendRadar tracks live web signals from Google Trends, TikTok, Hacker News and Reddit when available, then turns them into clear creator opportunities.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link

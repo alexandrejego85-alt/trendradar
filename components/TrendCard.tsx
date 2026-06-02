@@ -27,10 +27,10 @@ export function TrendCard({ trend, compact = false }: TrendCardProps) {
               }
             >
               {trend.sourceStatus === "live"
-                ? "Live"
+                ? "LIVE"
                 : trend.sourceStatus === "cached"
-                  ? "Cached"
-                  : "Demo"}
+                  ? "CACHED"
+                  : "DEMO"}
             </span>
             <span className={`rounded-full border px-3 py-1 text-xs font-medium ${platformBadgeClass(trend.platform)}`}>
               {trend.platform}

@@ -70,6 +70,7 @@ export function TrendFilters({
           </select>
         </label>
       </div>
+      <p className="mt-3 text-xs text-white/40">Search filters currently loaded trends.</p>
     </section>
   );
 }

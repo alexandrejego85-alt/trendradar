@@ -5,8 +5,8 @@ import { TrendCard } from "@/components/TrendCard";
 import { TrendFilters, type SourceFilter } from "@/components/TrendFilters";
 import type { Category, Platform, Trend } from "@/types/trend";
 
-type SourceKey = "reddit" | "google" | "hackerNews" | "demo";
-type SourceStatus = "IDLE" | "LIVE" | "CACHED" | "FALLBACK" | "DEMO";
+type SourceKey = "reddit" | "google" | "hackerNews" | "tiktok" | "demo";
+type SourceStatus = "IDLE" | "LIVE" | "CACHED" | "FALLBACK" | "ERROR" | "DEMO";
 
 type TrendsDashboardProps = {
   trends: Trend[];
@@ -30,6 +30,15 @@ type GooglePayload = {
   trends: Trend[];
 };
 
+type TikTokPayload = {
+  source?: "creative-center" | "apify" | "demo-fallback";
+  mode?: "live" | "fallback" | "error";
+  fetchedAt?: string;
+  warning?: string;
+  errors?: string[];
+  trends: Trend[];
+};
+
 export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboardProps) {
   const [visibleTrends, setVisibleTrends] = useState(trends);
   const [query, setQuery] = useState("");
@@ -42,6 +51,7 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
     reddit: "IDLE",
     google: "IDLE",
     hackerNews: "IDLE",
+    tiktok: "IDLE",
     demo: "DEMO"
   });
 
@@ -65,6 +75,16 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
     return (await response.json()) as GooglePayload;
   }
 
+  async function fetchTikTokTrends(forceFailure = false) {
+    const response = await fetch(forceFailure ? "/api/trends/tiktok?fail=1" : "/api/trends/tiktok");
+
+    if (!response.ok) {
+      throw new Error("TikTok failed");
+    }
+
+    return (await response.json()) as TikTokPayload;
+  }
+
   async function refreshRedditOnly(forceFailure = false) {
     setIsRefreshing(true);
     setError(null);
@@ -77,13 +97,14 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
         reddit: reddit.source === "reddit" ? "LIVE" : "FALLBACK",
         google: "IDLE",
         hackerNews: reddit.source === "hacker-news-backup" ? "LIVE" : "IDLE",
+        tiktok: "IDLE",
         demo: redditIsDemo ? "DEMO" : "IDLE"
       });
       setError(reddit.warning ?? reddit.error ?? (redditIsDemo ? "Reddit failed, showing demo fallback trends." : null));
       setLastUpdated(reddit.fetchedAt ?? new Date().toISOString());
     } catch {
       setVisibleTrends(trends);
-      setSourceStatuses({ reddit: "FALLBACK", google: "IDLE", hackerNews: "IDLE", demo: "DEMO" });
+      setSourceStatuses({ reddit: "FALLBACK", google: "IDLE", hackerNews: "IDLE", tiktok: "IDLE", demo: "DEMO" });
       setError("Live Reddit refresh failed, so TrendRadar is showing demo fallback trends.");
       setLastUpdated(new Date().toISOString());
     } finally {
@@ -98,9 +119,10 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
     setIsRefreshing(true);
     setError(null);
 
-    const [redditResult, googleResult] = await Promise.allSettled([
+    const [redditResult, googleResult, tikTokResult] = await Promise.allSettled([
       fetchRedditTrends(forceFailure),
-      fetchGoogleTrends(forceFailure)
+      fetchGoogleTrends(forceFailure),
+      fetchTikTokTrends(forceFailure)
     ]);
 
     const nextTrends: Trend[] = [];
@@ -108,6 +130,7 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
       reddit: "FALLBACK",
       google: "FALLBACK",
       hackerNews: "IDLE",
+      tiktok: "FALLBACK",
       demo: "DEMO"
     };
     const messages: string[] = [];
@@ -142,6 +165,21 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
       }
     } else {
       messages.push("Google Trends failed.");
+    }
+
+    if (tikTokResult.status === "fulfilled") {
+      nextStatuses.tiktok =
+        tikTokResult.value.mode === "live" ? "LIVE" : tikTokResult.value.mode === "error" ? "ERROR" : "FALLBACK";
+
+      if (tikTokResult.value.mode === "live") {
+        nextTrends.push(...tikTokResult.value.trends);
+      }
+
+      if (tikTokResult.value.warning) {
+        messages.push(tikTokResult.value.warning);
+      }
+    } else {
+      messages.push("TikTok failed.");
     }
 
     // Always keep demo trends available in V3 so the dashboard never goes empty.
@@ -207,7 +245,7 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
           <div>
             <p className="text-sm font-semibold text-white">Multi-source radar</p>
             <p className="mt-1 text-sm text-white/50">
-              Pulls live Reddit when available, Google Trends RSS, Hacker News backup and demo fallback trends into one feed.
+              Pulls Google Trends, TikTok, Reddit beta, Hacker News backup and demo fallback trends into one feed.
             </p>
           </div>
           <div className="grid gap-2 sm:grid-cols-3 md:min-w-[520px]">
@@ -238,7 +276,7 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-6">
           <div className="rounded-xl border border-white/8 bg-black/20 p-3">
             <p className="text-white/38">Reddit</p>
             <p className="mt-1 font-semibold text-white">{sourceStatuses.reddit}</p>
@@ -250,6 +288,10 @@ export function TrendsDashboard({ trends, categories, platforms }: TrendsDashboa
           <div className="rounded-xl border border-white/8 bg-black/20 p-3">
             <p className="text-white/38">Hacker News</p>
             <p className="mt-1 font-semibold text-white">{sourceStatuses.hackerNews}</p>
+          </div>
+          <div className="rounded-xl border border-white/8 bg-black/20 p-3">
+            <p className="text-white/38">TikTok</p>
+            <p className="mt-1 font-semibold text-white">{sourceStatuses.tiktok}</p>
           </div>
           <div className="rounded-xl border border-white/8 bg-black/20 p-3">
             <p className="text-white/38">Demo</p>

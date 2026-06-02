@@ -31,12 +31,15 @@ Open the production URL and check:
 - `/trends` loads the dashboard.
 - `Refresh all sources` updates the source status panel.
 - `/api/google-trends` returns JSON from Google Trends RSS with `mode: "live"` when the feed is reachable.
-- `/api/reddit-trends` returns Reddit JSON when Reddit is reachable. If Reddit blocks the request, it should return live Hacker News backup trends before falling back to demo data.
-- Trend cards show one of three data states: `Live`, `Cached`, or `Demo`.
+- `/api/reddit-trends` returns Reddit JSON when Reddit OAuth or public JSON is reachable. If Reddit blocks the request, it should return live Hacker News backup trends before falling back to demo data.
+- `/api/trends/tiktok` attempts TikTok Creative Center first, then an optional configured provider, then TikTok demo fallback trends.
+- Trend cards show one of three data states: `LIVE`, `CACHED`, or `DEMO`.
 
 ## Notes
 
 - Google Trends uses the public Google Trends RSS feed. No API key is required.
+- TikTok Creative Center may reject direct server access with `40101 no permission`; TrendRadar keeps TikTok demo fallback data visible when this happens.
 - Hacker News Algolia is used as a live discussion backup when Reddit public JSON is blocked.
-- Reddit uses public JSON endpoints and may be blocked in some hosting or local environments. A future production version should add Reddit OAuth credentials.
+- Reddit first uses OAuth when server-side environment variables are configured. See `ENVIRONMENT.md`.
+- Reddit public JSON may be blocked in some hosting or local environments.
 - No payment, login, database, or OpenAI API is required for this deployment.
